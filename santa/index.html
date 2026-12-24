@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>サンタの手紙メーカー</title>
+<meta name="description" content="名前を入れるだけで、サンタクロースからの手紙が作れます。登録不要・無料。A4印刷と画像保存に対応。">
+<meta property="og:title" content="サンタの手紙メーカー">
+<meta property="og:description" content="名前を入れるだけで、サンタクロースからの手紙が作れます。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#10233f">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🎄</text></svg>">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10233f;color:#f7f1e3;font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+header{text-align:center;padding:24px 16px 8px}
+h1{margin:0;font-size:26px}
+header p{margin:6px 0 0;opacity:.8;font-size:14px}
+main{max-width:1040px;margin:0 auto;padding:16px;display:grid;grid-template-columns:340px 1fr;gap:24px;align-items:start}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+form{background:#fffaf0;color:#2b2b2b;border-radius:14px;padding:18px;display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:13px;font-weight:600}
+input,select,textarea{font:inherit;font-size:16px;padding:8px 10px;border:1px solid #cbbf9f;border-radius:8px;background:#fff;width:100%}
+textarea{resize:vertical}
+button{font:inherit;font-weight:700;padding:12px;border:0;border-radius:999px;cursor:pointer;background:#b3261e;color:#fff}
+button.sub{background:#1d5c3f}
+canvas{width:100%;height:auto;border-radius:6px;box-shadow:0 12px 40px #0008;display:block}
+#printImg{display:none}
+footer{text-align:center;font-size:12px;opacity:.75;padding:8px 16px 32px;line-height:1.8}
+#warn{color:#b3261e;font-size:13px;margin:0}
+@page{size:A4;margin:0}
+@media print{
+  body{background:#fff}
+  header,main,footer{display:none}
+  #printImg{display:block;width:100%;height:auto;max-height:100vh;object-fit:contain}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎄 サンタの手紙メーカー</h1>
+  <p>入力すると、手紙のプレビューがすぐに変わります</p>
+</header>
+<main>
+  <form id="f" onsubmit="return false">
+    <label>ことば
+      <select name="lang"><option value="ja">にほんご（ひらがな中心）</option><option value="en">English</option></select>
+    </label>
+    <label>お子さんの名前<input name="name" placeholder="はなこ" maxlength="20"></label>
+    <label>呼び方
+      <select name="suffix"><option>ちゃん</option><option>くん</option><option>さん</option><option value="">なし</option></select>
+    </label>
+    <label>年齢<input name="age" type="number" min="0" max="15" placeholder="5"></label>
+    <label>今年がんばったこと<input name="good" placeholder="はみがき／いもうとに やさしくしたこと" maxlength="40"></label>
+    <label>ほしいもの（任意）<input name="wish" placeholder="じてんしゃ" maxlength="30"></label>
+    <label>ひとこと追加（任意）<textarea name="extra" rows="2" maxlength="80"></textarea></label>
+    <label>デザイン
+      <select name="theme"><option value="classic">クラシック（赤と緑）</option><option value="night">雪の夜（紺と金）</option><option value="forest">もみの木（緑とクリーム）</option></select>
+    </label>
+    <p id="warn" role="status"></p>
+    <button type="button" id="print">印刷する（A4）</button>
+    <button type="button" id="save" class="sub">画像で保存する</button>
+  </form>
+  <canvas id="c" width="1240" height="1754" aria-label="手紙のプレビュー"></canvas>
+</main>
+<footer>登録不要・無料です。入力した内容は、この端末の中だけで使い、送信も保存もしません。<br>うまく保存できないときは、SafariやChromeで開いてください。</footer>
+<img id="printImg" alt="">
+<script>
+const W=1240,H=1754,c=document.getElementById('c'),x=c.getContext('2d'),f=document.getElementById('f');
+const themes={
+  classic:{paper:'#fbf5e6',ink:'#33251c',accent:'#a8231c',line:'#1d5c3f'},
+  night:{paper:'#14284a',ink:'#f6efdc',accent:'#e6c36a',line:'#e6c36a'},
+  forest:{paper:'#f1eedd',ink:'#1f3528',accent:'#1d5c3f',line:'#7d9a68'}
+};
+const jaFont='"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic","Noto Sans JP",sans-serif';
+const enFont='Georgia,"Times New Roman",serif';
+
+function content(v){
+  const age=v.age;
+  if(v.lang==='en'){
+    const n=v.name||'my friend';
+    return {
+      title:'A Letter from Santa', from:'From the North Pole', date:'December 24',
+      greet:`Dear ${n},`, sign:'With love,', santa:'Santa Claus',
+      paras:[
+        'Ho ho ho! Merry Christmas! The reindeer are stretching their legs and my sleigh is almost packed, but I wanted to write to you first.',
+        age?`I can hardly believe you are ${age} years old. How you have grown!`:'How you have grown this year!',
+        v.good?`I heard something wonderful about you: ${v.good}. That made me smile from my hat to my boots.`:'I saw you trying your best this year, and it made me very proud.',
+        v.wish?`I also heard that you are wishing for ${v.wish}. My elves and I have written it down carefully.`:'',
+        v.extra,
+        'Tonight, please go to bed early and sleep tight. Keep being kind, and keep smiling.'
+      ]
+    };
+  }
+  const n=v.name?v.name+v.suffix:'きみ';
+  return {
+    title:'サンタからの てがみ', from:'ほっきょくの おうちより', date:'12がつ24にち',
+    greet:`${n}へ`, sign:'だいすきを こめて', santa:'サンタクロースより',
+    paras:[
+      'ホッホッホー！ メリークリスマス！ トナカイたちは じゅんびうんどうを していて、そりの にもつも もうすぐ つみおわるよ。でも そのまえに、きみに てがみを かきたくなったんだ。',
+      age?`もう ${age}さいに なったんだね。ずいぶん おおきくなって、びっくりしたよ。`:'ことしも ずいぶん おおきくなったね。',
+      v.good?`きみの すてきな おはなしを きいたよ。「${v.good}」。サンタは とっても うれしくなったんだ。`:'ことし いっしょうけんめい がんばっていた きみを、サンタは ちゃんと みていたよ。',
+      v.wish?`「${v.wish}」が ほしいことも しっているよ。こびとたちと いっしょに、しっかり メモしておいたからね。`:'',
+      v.extra,
+      'こんやは はやめに ふとんに はいって、ぐっすり ねむってね。これからも やさしくて、えがおの すてきな きみで いてください。'
+    ]
+  };
+}
+
+// 日本語は文節（空白・句読点）で、長すぎる語だけ文字単位で折り返す
+function wrap(text,max,lang){
+  const tokens=lang==='en'?text.match(/\S+\s*|\s+/g):text.match(/[^ 　、。！？]*[、。！？]*[ 　]*/g);
+  const lines=[];let line='';
+  for(const t of (tokens||[]).filter(Boolean)){
+    if(x.measureText(line+t.trimEnd()).width<=max){line+=t;continue}
+    if(line){lines.push(line.trimEnd());line=''}
+    for(const ch of t){
+      if(x.measureText(line+ch).width>max){lines.push(line);line=''}
+      line+=ch;
+    }
+  }
+  if(line.trim())lines.push(line.trimEnd());
+  return lines;
+}
+
+function circle(cx,cy,r,color){x.fillStyle=color;x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fill()}
+function tree(cx,base,s,color){
+  x.fillStyle=color;
+  for(let i=0;i<3;i++){const y=base-i*s*.45,w=s*(1-i*.22);x.beginPath();x.moveTo(cx-w/2,y);x.lineTo(cx,y-s*.75);x.lineTo(cx+w/2,y);x.fill()}
+  x.fillRect(cx-s*.08,base,s*.16,s*.2);
+}
+
+function draw(){
+  const v=Object.fromEntries(new FormData(f));
+  for(const k of ['name','good','wish','extra'])v[k]=v[k].trim().replace(/\s+/g,' ');
+  const t=themes[v.theme],d=content(v),font=v.lang==='en'?enFont:jaFont;
+  x.fillStyle=t.paper;x.fillRect(0,0,W,H);
+  x.strokeStyle=t.accent;x.lineWidth=14;x.strokeRect(40,40,W-80,H-80);
+  x.strokeStyle=t.line;x.lineWidth=3;x.strokeRect(66,66,W-132,H-132);
+  for(let i=0;i<70;i++){ // 固定位置の雪
+    const px=90+(i*397)%(W-180),py=(i%2?95+(i*53)%190:H-260+(i*71)%160);
+    circle(px,py,2+i%4,t.line+'55');
+  }
+  x.textAlign='center';x.textBaseline='alphabetic';
+  x.fillStyle=t.accent;x.font=`bold 72px ${font}`;x.fillText(d.title,W/2,220);
+  x.fillStyle=t.ink;x.font=`30px ${font}`;x.fillText(`${d.from}　・　${d.date}`,W/2,280);
+  x.textAlign='left';x.font=`bold 46px ${font}`;x.fillText(d.greet,140,390);
+
+  // 本文は枠に収まる文字サイズを探す
+  const top=470,bottom=1390;let size=40,blocks,total;
+  do{
+    x.font=`${size}px ${font}`;
+    blocks=d.paras.filter(Boolean).map(p=>wrap(p,W-280,v.lang));
+    total=blocks.reduce((s,b)=>s+b.length*size*1.7+size*.7,0);
+  }while(total>bottom-top&&--size>22);
+  let y=top;
+  for(const b of blocks){for(const l of b){x.fillText(l,140,y);y+=size*1.7}y+=size*.7}
+
+  x.textAlign='right';x.font=`34px ${font}`;x.fillText(d.sign,W-150,1470);
+  x.fillStyle=t.accent;x.font=`bold italic 56px ${font}`;x.fillText(d.santa,W-150,1550);
+  tree(200,1620,150,t.line);tree(320,1630,100,t.line);
+  // 北極郵便のスタンプ
+  x.strokeStyle=t.accent;x.lineWidth=5;
+  for(const r of [88,74]){x.beginPath();x.arc(470,1540,r,0,Math.PI*2);x.stroke()}
+  x.textAlign='center';x.fillStyle=t.accent;
+  x.font=`bold 19px ${enFont}`;x.fillText('NORTH POLE',470,1522);
+  x.font=`bold 28px ${enFont}`;x.fillText('★ MAIL ★',470,1566);
+  document.getElementById('warn').textContent=v.name?'':'名前を入れてください';
+}
+
+f.addEventListener('input',draw);
+const printImg=document.getElementById('printImg');
+addEventListener('beforeprint',()=>{printImg.src=c.toDataURL('image/png')});
+document.getElementById('print').onclick=()=>{
+  printImg.onload=()=>print();
+  printImg.src='';printImg.src=c.toDataURL('image/png');
+};
+function download(blob){
+  const a=document.createElement('a');
+  a.download='santa-letter.png';a.href=URL.createObjectURL(blob);a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+// スマホは共有シート（写真に保存・LINEなど）、PCはダウンロード
+document.getElementById('save').onclick=()=>c.toBlob(async blob=>{
+  const file=new File([blob],'santa-letter.png',{type:'image/png'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){
+    try{await navigator.share({files:[file]});return}
+    catch(e){if(e.name==='AbortError')return}
+  }
+  download(blob);
+},'image/png');
+draw();
+</script>
+</body>
+</html>
