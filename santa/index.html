@@ -55,7 +55,7 @@ footer{text-align:center;font-size:12px;opacity:.75;padding:8px 16px 32px;line-h
     <label>ほしいもの（任意）<input name="wish" placeholder="じてんしゃ" maxlength="30"></label>
     <label>ひとこと追加（任意）<textarea name="extra" rows="2" maxlength="80"></textarea></label>
     <label>デザイン
-      <select name="theme"><option value="classic">クラシック（赤と緑）</option><option value="night">雪の夜（紺と金）</option><option value="forest">もみの木（緑とクリーム）</option></select>
+      <select name="theme"><option value="classic">クラシック（赤と緑）</option><option value="night">雪の夜（紺と金）</option><option value="forest">もみの木（緑）</option></select>
     </label>
     <p id="warn" role="status"></p>
     <button type="button" id="print">印刷する（A4）</button>
@@ -67,10 +67,11 @@ footer{text-align:center;font-size:12px;opacity:.75;padding:8px 16px 32px;line-h
 <img id="printImg" alt="">
 <script>
 const W=1240,H=1754,c=document.getElementById('c'),x=c.getContext('2d'),f=document.getElementById('f');
+// 印刷用にインクを節約できるよう、背景はすべて白
 const themes={
-  classic:{paper:'#fbf5e6',ink:'#33251c',accent:'#a8231c',line:'#1d5c3f'},
-  night:{paper:'#14284a',ink:'#f6efdc',accent:'#e6c36a',line:'#e6c36a'},
-  forest:{paper:'#f1eedd',ink:'#1f3528',accent:'#1d5c3f',line:'#7d9a68'}
+  classic:{paper:'#ffffff',ink:'#33251c',accent:'#a8231c',line:'#1d5c3f'},
+  night:{paper:'#ffffff',ink:'#14284a',accent:'#14284a',line:'#b8902f'},
+  forest:{paper:'#ffffff',ink:'#1f3528',accent:'#1d5c3f',line:'#7d9a68'}
 };
 const jaFont='"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic","Noto Sans JP",sans-serif';
 const enFont='Georgia,"Times New Roman",serif';
