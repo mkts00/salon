@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.join(root, "dist");
 const entryFiles = ["index.html", "style.css", "script.js"];
-const assetDirectories = ["assets", "santa"];
+const assetDirectories = ["assets"];
 
 function normalizeLocalReference(reference) {
   const value = reference.trim();
